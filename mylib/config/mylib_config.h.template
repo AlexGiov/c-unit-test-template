@@ -17,47 +17,59 @@
 #ifndef MYLIB_CONFIG_H
 #define MYLIB_CONFIG_H
 
-/* ===========================================================================
- * DIVISION BY ZERO HANDLING
- * ===========================================================================
- * Configure the return value when divide() is called with divisor = 0
+/**
+ * @name Behavior
+ * @{
+ */
+
+/**
+ * @def MYLIB_DIV_BY_ZERO_RETURN
+ * @brief Value returned by divide() when the divisor is 0.
  *
  * Common options:
- *   0    - Safe default (no crash, predictable behavior)
- *   -1   - Error indicator
- *   INT_MAX or INT_MIN - Saturate to boundary values
+ * - 0: safe default (no crash, predictable behavior)
+ * - -1: error indicator
+ * - INT_MAX or INT_MIN: saturate to boundary values
  */
 #ifndef MYLIB_DIV_BY_ZERO_RETURN
 #define MYLIB_DIV_BY_ZERO_RETURN 0
 #endif
 
-/* ===========================================================================
- * DEBUG ASSERTIONS
- * ===========================================================================
- * Enable runtime assertions for parameter validation
- * Useful during development, disable in production for performance
+/** @} */
+
+/**
+ * @name Diagnostics
+ * @{
+ */
+
+/**
+ * @def MYLIB_ENABLE_ASSERTIONS
+ * @brief Enable runtime assertions for parameter validation.
  *
+ * Useful during development, disable in production for performance.
  * When enabled:
- *   - Checks for NULL pointers
- *   - Validates input ranges
- *   - Asserts internal state consistency
+ * - checks for NULL pointers
+ * - validates input ranges
+ * - asserts internal state consistency
  */
-// #define MYLIB_ENABLE_ASSERTIONS
+/* #define MYLIB_ENABLE_ASSERTIONS */
 
-/* ===========================================================================
- * OVERFLOW DETECTION
- * ===========================================================================
- * Enable integer overflow detection in math operations
- * Warning: Adds runtime overhead
+/**
+ * @def MYLIB_CHECK_OVERFLOW
+ * @brief Enable integer overflow detection in math operations.
+ *
+ * @warning Adds runtime overhead.
  */
-// #define MYLIB_CHECK_OVERFLOW
+/* #define MYLIB_CHECK_OVERFLOW */
 
-/* ===========================================================================
- * LOGGING
- * ===========================================================================
- * Enable internal logging for debugging
- * Requires external logging functions to be provided
+/**
+ * @def MYLIB_ENABLE_LOGGING
+ * @brief Enable internal logging for debugging.
+ *
+ * Requires external logging functions to be provided.
  */
-// #define MYLIB_ENABLE_LOGGING
+/* #define MYLIB_ENABLE_LOGGING */
+
+/** @} */
 
 #endif /* MYLIB_CONFIG_H */

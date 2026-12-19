@@ -13,32 +13,50 @@
 #ifndef MYLIB_CONFIG_H
 #define MYLIB_CONFIG_H
 
-/* ===========================================================================
- * DIVISION BY ZERO HANDLING
- * ===========================================================================
- * For testing, we use the safe default value of 0
+/**
+ * @name Behavior
+ * @{
+ */
+
+/**
+ * @def MYLIB_DIV_BY_ZERO_RETURN
+ * @brief Value returned by divide() when the divisor is 0.
+ *
+ * For testing, the safe default value of 0 is used.
  */
 #define MYLIB_DIV_BY_ZERO_RETURN 0
 
-/* ===========================================================================
- * DEBUG ASSERTIONS
- * ===========================================================================
- * Enable assertions during development and testing
+/** @} */
+
+/**
+ * @name Diagnostics
+ * @{
+ */
+
+/**
+ * @def MYLIB_ENABLE_ASSERTIONS
+ * @brief Enable runtime assertions for parameter validation.
+ *
+ * Enabled during development and testing.
  */
 #define MYLIB_ENABLE_ASSERTIONS
 
-/* ===========================================================================
- * OVERFLOW DETECTION
- * ===========================================================================
- * Disabled for performance during testing
+/**
+ * @def MYLIB_CHECK_OVERFLOW
+ * @brief Enable integer overflow detection in math operations.
+ *
+ * Disabled for performance during testing.
  */
-// #define MYLIB_CHECK_OVERFLOW
+/* #define MYLIB_CHECK_OVERFLOW */
 
-/* ===========================================================================
- * LOGGING
- * ===========================================================================
- * Disabled - no logging framework in test environment
+/**
+ * @def MYLIB_ENABLE_LOGGING
+ * @brief Enable internal logging for debugging.
+ *
+ * Disabled: no logging framework in the test environment.
  */
-// #define MYLIB_ENABLE_LOGGING
+/* #define MYLIB_ENABLE_LOGGING */
+
+/** @} */
 
 #endif /* MYLIB_CONFIG_H */
