@@ -53,4 +53,4 @@ int divide(int a, int b);
 }
 #endif
 
-#endif /* MYLIB_MATH_UTILS_H */
+#endif /* MYLIB_H */
