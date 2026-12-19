@@ -303,3 +303,18 @@ git merge-base --is-ancestor origin/lib-export lib-export && git diff main:mylib
 git push origin main
 git push origin lib-export
 ```
+
+### Automated alternative: `sync-lib-export.cmake`
+
+The script runs the same steps (0, A, B, C and optionally D), stops on any
+anomaly and never force-pushes. Run it from `main` with a clean working tree
+(commit first: `git subtree split` only sees commits):
+
+```bash
+cmake -DDRY_RUN=ON -P sync-lib-export.cmake   # checks only, changes nothing
+cmake -P sync-lib-export.cmake                # merge hotfixes, split, verify (no push)
+cmake -DPUSH=ON -P sync-lib-export.cmake      # same, then push main and lib-export
+```
+
+Run it after every change to `mylib/` lands on `main`, so `lib-export` never falls behind.
+On merge conflicts it stops mid-merge: resolve them as described in Step A and re-run it.
