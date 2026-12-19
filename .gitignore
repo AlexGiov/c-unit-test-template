@@ -22,6 +22,7 @@ Makefile
 !release.cmake
 !rename-library.cmake
 !sync-lib-export.cmake
+!update-cmocka.cmake
 
 # CMake user-specific presets (machine-local overrides, not versioned)
 CMakeUserPresets.json

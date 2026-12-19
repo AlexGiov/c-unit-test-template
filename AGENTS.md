@@ -24,6 +24,9 @@ Delete the temp copy afterwards. The same applies to any script that rewrites fi
 - `cfg/mylib_config.h` and `mylib/config/mylib_config.h.template` are renamed by
   `rename-library.cmake` together with the `MYLIB_` macro prefix; keep them consistent.
 - Build/test: `cmake -DRUN_TESTS=ON -P build.cmake` (Ninja, preset `ucrt64` on Windows).
+- CMocka is vendored in `external/cmocka/` (see its `VERSION`); update it only with
+  `cmake "-DVERSION=cmocka-<x.y.z>" -P update-cmocka.cmake`, never by hand. In PowerShell
+  quote `-D` arguments containing dots.
 - `lib-export` branch = history of `mylib/` only. After any commit touching `mylib/` lands on
   `main`, align it with `cmake -DDRY_RUN=ON -P sync-lib-export.cmake` then
   `cmake -DPUSH=ON -P sync-lib-export.cmake` (see `GIT_WORKFLOW.md`). Never merge/pull `main`

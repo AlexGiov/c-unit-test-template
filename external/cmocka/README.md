@@ -1,51 +1,35 @@
-# CMocka Unit Testing Framework
+# CMocka (vendored)
 
-## Quick Start: Getting CMocka Files
+CMocka is a lightweight C unit testing framework (License: Apache 2.0, see `LICENSE`).
+This folder holds a **tagged release** of it, imported by the `update-cmocka.cmake`
+script in the repository root. Do not edit these files by hand.
 
-CMocka is a lightweight C unit testing framework. You need only 2 files to get started.
+- `VERSION` records the imported tag, commit, date and source URL.
+- Imported files: `include/cmocka.h`, `cmocka_private.h`, `cmocka_assert.h`,
+  `cmocka_pbc.h`, `src/cmocka.c`, `LICENSE`.
 
-### Option 1: Download from Official Source (Recommended)
-
-1. Go to: https://cmocka.org/files/
-2. Download latest version (e.g., `cmocka-1.1.7.tar.xz`)
-3. Extract and copy these files to this directory:
-   - `include/cmocka.h` → `external/cmocka/include/cmocka.h`
-   - `src/cmocka.c` → `external/cmocka/src/cmocka.c`
-
-### Option 2: Git Clone (Alternative)
+## Updating CMocka
 
 ```bash
-# Clone full repository
-git clone https://gitlab.com/cmocka/cmocka.git temp_cmocka
-cd temp_cmocka
-
-# Copy only needed files
-cp include/cmocka.h ../external/cmocka/include/
-cp src/cmocka.c ../external/cmocka/src/
-
-# Cleanup
-cd ..
-rm -rf temp_cmocka
+cmake -DLIST=ON -P update-cmocka.cmake                          # available tags
+cmake "-DVERSION=cmocka-2.0.5" -DDRY_RUN=ON -P update-cmocka.cmake   # preview
+cmake "-DVERSION=cmocka-2.0.5" -P update-cmocka.cmake           # import
+cmake -DRUN_TESTS=ON -P build.cmake                             # verify
+git add external/cmocka && git commit -m "build: update cmocka to cmocka-2.0.5"
 ```
 
-### Option 3: Use Stub (For Quick Testing)
+In PowerShell keep the quotes around `-DVERSION=...`, otherwise the dots split the argument.
+Only release tags are accepted (never branches), so the imported code is reproducible.
+If a new release changes its file layout the script stops without modifying anything.
 
-For now, you can use the minimal stub files provided in this directory to verify the build system works.
-**Note:** Replace with full CMocka implementation before running real tests!
+## Build integration
 
-## CMocka Version
-
-- **Required:** CMocka 1.1.5 or later
-- **Tested with:** CMocka 1.1.7
-- **License:** Apache License 2.0
+`src/cmocka.c` expects a generated `config.h` (`HAVE_*` macros). Instead of vendoring it,
+`test/CMakeLists.txt` detects the same features (signal handling, thread-local storage,
+`CLOCK_REALTIME`, ...) and passes them as compile definitions. CMocka is built as a static
+library, without warnings (third-party code), and linked to the test executables.
 
 ## Documentation
 
 - Official site: https://cmocka.org/
-- API Documentation: https://api.cmocka.org/
-- Examples: https://git.cryptomilk.org/projects/cmocka.git/tree/example
-
-## Integration
-
-CMocka is compiled as a static library and linked with test executables.
-See `test/CMakeLists.txt` for build configuration.
+- API documentation: https://api.cmocka.org/

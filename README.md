@@ -163,9 +163,11 @@ unit_test_template/
 │   ├── fixtures/           # Test fixtures
 │   └── data/               # Test data files
 ├── external/               # External dependencies
-│   └── cmocka/             # CMocka test framework (embedded)
+│   └── cmocka/             # CMocka test framework (vendored release, see VERSION)
 │       ├── include/
-│       └── src/
+│       ├── src/
+│       ├── LICENSE
+│       └── VERSION         # Imported tag + commit (written by update-cmocka.cmake)
 ├── cmake/                  # Build system configuration
 │   └── README.md
 ├── build/                  # Build artifacts (gitignored)
@@ -178,6 +180,8 @@ unit_test_template/
 ├── coverage.cmake          # Cross-platform coverage report generator
 ├── release.cmake           # Cross-platform version management
 ├── rename-library.cmake    # Library renaming utility (cross-platform)
+├── sync-lib-export.cmake   # Aligns the lib-export branch with main (see GIT_WORKFLOW.md)
+├── update-cmocka.cmake     # Imports a tagged CMocka release into external/cmocka/
 └── CMakeLists.txt          # Thin orchestrator (add_subdirectory(mylib), tests)
 ```
 
@@ -661,11 +665,15 @@ The template includes two debug configurations:
 
 ### Current Status
 
-The template includes a **minimal CMocka stub** for demonstration. For production use:
+The template vendors the full **CMocka 2.0.5** release in `external/cmocka/` (the exact imported
+tag and commit are recorded in `external/cmocka/VERSION`). To update it:
 
-1. Download full CMocka from https://cmocka.org/
-2. Extract to `external/cmocka/`
-3. Follow instructions in `external/cmocka/README.md`
+```bash
+cmake -DLIST=ON -P update-cmocka.cmake                  # available tags
+cmake "-DVERSION=cmocka-2.0.5" -P update-cmocka.cmake   # import a tag (PowerShell: keep the quotes)
+```
+
+See `external/cmocka/README.md` for details.
 
 ### CMocka Features
 
