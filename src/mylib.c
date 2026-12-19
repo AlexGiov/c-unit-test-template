@@ -25,7 +25,7 @@ int multiply(int a, int b) { return a * b; }
 
 int divide(int a, int b) {
 	if (b == 0) {
-		return MYLIB_DIV_BY_ZERO_RETURN;  // Configurable behavior
+		return MYLIB_DIV_BY_ZERO_RETURN; /* Configurable behavior */
 	}
 	return a / b;
 }

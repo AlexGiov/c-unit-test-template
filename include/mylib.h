@@ -8,11 +8,12 @@
 #ifndef MYLIB_H
 #define MYLIB_H
 
+#include "mylib_config.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include "mylib_config.h"
 /**
  * @brief Add two integers
  *
