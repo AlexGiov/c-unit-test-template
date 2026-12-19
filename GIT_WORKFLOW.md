@@ -34,14 +34,13 @@ If you forgot to select "use all branches" when cloning the repository through t
 
 Create a branch that point to the folder of the library. Use the following command.
 
-```
+```bash
 git subtree split --prefix=mylib -b lib-export	# create a LOCAL branch named lib-export that point to mylib
 git push origin lib-export						# to push the new branch to the remote repository origin
 
-NOTE: IF YOU WANT TRACKING, YOU MUST DO:
+# NOTE: IF YOU WANT TRACKING, YOU MUST DO:
 
-git push -u origin lib-export
-where -u sets the upstream
+git push -u origin lib-export #where -u sets the upstream
 ```
 
 NOTE: to delete a local branch you can use `git branch -D lib-export`
