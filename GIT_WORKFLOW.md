@@ -8,7 +8,18 @@ Clone the github repository using c-unit-test-template as template: from the c-u
 
  This is a preferred way rather than using `git clone <repo_url>` because using the template function on `github` does not copy the repository history.
 
-Move to your new repository, compile the project, rename the library as needed, and check if the newly created repository contains the branch `lib-export`
+Move to your new repository, compile the project, rename the library as needed, and then check the state of the branch `lib-export`. The branch can exist in two places, and the two checks are independent:
+
+- **remote**: `origin/lib-export`, on `github`;
+- **local**: `lib-export`, in your clone.
+
+```bash
+git fetch origin                                # update the remote-tracking references
+git branch -r --list origin/lib-export          # prints a line if the REMOTE branch exists
+git branch --list lib-export                    # prints a line if the LOCAL branch exists
+```
+
+For example, right after cloning a repository created with "use all branches", the remote branch exists but the local one doesn't:
 
 ```bash
 PS C:\wag\ag-libraries\ag-console> git branch -a
@@ -18,32 +29,67 @@ PS C:\wag\ag-libraries\ag-console> git branch -a
   remotes/origin/main
 ```
 
-**[If the branch exists]**
+Find your case in the table below, then follow the matching section.
 
-If you have cloned the repository in this way, you should see the branch lib-export.
+| Remote `origin/lib-export` | Local `lib-export` | What to do                                              |
+| -------------------------- | ------------------ | ------------------------------------------------------- |
+| exists                     | doesn't exist      | [Case 1](#case-1-remote-exists-local-doesnt) |
+| exists                     | exists             | [Case 2](#case-2-remote-and-local-both-exist) |
+| doesn't exist              | doesn't exist      | [Case 3](#case-3-remote-doesnt-exist) |
+| doesn't exist              | exists             | [Case 3](#case-3-remote-doesnt-exist) (skip the `split`, the local branch is already there) |
 
-Connect remote branch with local: this means tracking
+### Case 1: remote exists, local doesn't
 
-```
-git switch --track origin/lib-export
-```
-
-**[If the branch doesn't exist]**
-
-If you forgot to select "use all branches" when cloning the repository through the `github` interface, the branch `lib-export` won't exist.
-
-Create a branch that point to the folder of the library. Use the following command.
+This is the normal result of using the template with "use all branches". Create the local branch `lib-export`, connected to (i.e. *tracking*) `origin/lib-export`:
 
 ```bash
-git subtree split --prefix=mylib -b lib-export	# create a LOCAL branch named lib-export that point to mylib
-git push origin lib-export						# to push the new branch to the remote repository origin
-
-# NOTE: IF YOU WANT TRACKING, YOU MUST DO:
-
-git push -u origin lib-export #where -u sets the upstream
+git switch --track origin/lib-export            # create the local branch AND switch to it
+git switch main                                 # go back to main (you normally work there)
 ```
 
-NOTE: to delete a local branch you can use `git branch -D lib-export`
+Alternatively, to create the local branch without switching to it:
+
+```bash
+git branch --track lib-export origin/lib-export
+```
+
+**Note**: `git switch --track origin/lib-export` fails with `fatal: a branch named 'lib-export' already exists` if the *local* branch `lib-export` already exists. In that case you are in Case 2.
+
+### Case 2: remote and local both exist
+
+Nothing to create. Just check that the local branch tracks the remote one:
+
+```bash
+git branch -vv                                  # lib-export must show [origin/lib-export]
+```
+
+If `lib-export` doesn't show `[origin/lib-export]`, set the tracking explicitly:
+
+```bash
+git branch --set-upstream-to=origin/lib-export lib-export
+```
+
+If the local `lib-export` is stale or wrong and you want to discard it, delete it and go back to Case 1 (`-D` deletes the local branch only, never the remote one):
+
+```bash
+git branch -D lib-export
+```
+
+### Case 3: remote doesn't exist
+
+If you forgot to select "use all branches" when creating the repository through the `github` interface, the remote branch `lib-export` won't exist.
+
+Create a branch that points to the folder of the library and publish it:
+
+```bash
+git subtree split --prefix=mylib -b lib-export   # create a LOCAL branch named lib-export that contains only mylib
+git push -u origin lib-export                    # publish it on origin; -u also sets the tracking
+```
+
+**Notes**:
+
+- `git subtree split -b lib-export` fails with `fatal: branch 'lib-export' already exists` if the local branch exists already: in that case skip the `split` and run only the `git push -u origin lib-export`. If you prefer to regenerate it from scratch, delete the local branch first with `git branch -D lib-export`.
+- Without `-u` the push works, but the local branch doesn't track `origin/lib-export`; it can be fixed later with `git branch --set-upstream-to=origin/lib-export lib-export`.
 
 # Connecting the remote library (git subtree)
 
