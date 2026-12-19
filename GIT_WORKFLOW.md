@@ -317,4 +317,7 @@ cmake -DPUSH=ON -P sync-lib-export.cmake      # same, then push main and lib-exp
 ```
 
 Run it after every change to `mylib/` lands on `main`, so `lib-export` never falls behind.
+On the very first run in a new library (no `lib-export` on the remote yet) the script
+switches to **bootstrap mode**: it creates `lib-export` with the split and, with `-DPUSH=ON`,
+publishes it. If a local `lib-export` already exists without a remote one, it stops and asks you to push or delete it.
 On merge conflicts it stops mid-merge: resolve them as described in Step A and re-run it.

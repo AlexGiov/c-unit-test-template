@@ -21,6 +21,7 @@ Makefile
 !coverage.cmake
 !release.cmake
 !rename-library.cmake
+!sync-lib-export.cmake
 
 # CMake user-specific presets (machine-local overrides, not versioned)
 CMakeUserPresets.json
