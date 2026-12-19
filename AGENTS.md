@@ -1,0 +1,26 @@
+# Agent instructions
+
+C library template (CMake + CMocka). See `README.md`, `README_LIBRARY_STRUCTURE.md`, `GIT_WORKFLOW.md`.
+
+## CRITICAL: never run the rename script in this workspace
+
+`cmake -DNEW_NAME=<name> -P rename-library.cmake` rewrites the template in place and
+destroys it. To test it, always use a throwaway copy outside the repo:
+
+```powershell
+$t="$env:TEMP\rename_test"; Remove-Item $t -Recurse -Force -ErrorAction SilentlyContinue; New-Item $t -ItemType Directory | Out-Null
+Get-ChildItem -Force | ? Name -notin '.git','build','bin','lib' | Copy-Item -Destination $t -Recurse
+cd $t; cmake -DNEW_NAME=sensor_driver -P rename-library.cmake
+cmake -DRUN_TESTS=ON -P build.cmake   # verify the renamed copy builds and tests pass
+```
+
+Delete the temp copy afterwards. The same applies to any script that rewrites files
+(`release.cmake` unless `-DDRY_RUN`, etc.): test on a copy.
+
+## Conventions
+
+- Library lives in `mylib/` (`include/`, `src/`, `config/*.template`); dev-only config in `cfg/`.
+- `project()` in `CMakeLists.txt` and `mylib/CMakeLists.txt` must stay in sync (name + version).
+- `cfg/mylib_config.h` and `mylib/config/mylib_config.h.template` are renamed by
+  `rename-library.cmake` together with the `MYLIB_` macro prefix; keep them consistent.
+- Build/test: `cmake -DRUN_TESTS=ON -P build.cmake` (Ninja, preset `ucrt64` on Windows).

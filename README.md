@@ -126,7 +126,7 @@ The template is organized into two main parts: the **`mylib/` library** (self-co
 ### Core Library: `mylib/` (Installable, exportable)
 
 Everything the library needs lives under a single root, `mylib/`, on purpose: this is the folder that gets exported to other repositories once the library
-is stable (see [Exporting `mylib/` with git subtree](#-exporting-mylib-with-git-subtree) below). It has its own `CMakeLists.txt` and configures/builds standalone.
+is stable (see [Exporting `mylib/` with git subtree](#-lib-export-branch) below). It has its own `CMakeLists.txt` and configures/builds standalone.
 
 ```
 unit_test_template/

@@ -242,14 +242,43 @@ if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/test/unit/test_${OLD_MODULE}.c")
 endif()
 
 # ==============================================================================
-# STEP 3: Configuration files (intentionally NOT renamed)
+# STEP 3: Configuration files (renamed together with the library)
 # ==============================================================================
-# mylib.h/mylib.c always do `#include "mylib_config.h"` (a fixed literal name,
-# not derived from ${PROJECT_NAME}), and its macros (e.g. MYLIB_DIV_BY_ZERO_RETURN)
-# are likewise fixed literals in the source. Renaming mylib_config.h or its
-# macros here would silently break the build, so both mylib/config/mylib_config.h.template
-# and cfg/mylib_config.h keep their name across a library rename.
-message("[3/4] Configuration files: kept as mylib_config.h (see mylib.h #include)...")
+# <name>_config.h is #included by the library header/source and its macros are
+# prefixed with the upper-case library name (e.g. MYLIB_DIV_BY_ZERO_RETURN), so
+# file names, include directives and macro prefixes are all renamed consistently
+# in: cfg/<name>_config.h, mylib/config/<name>_config.h.template, the library
+# header/source and the test file.
+message("[3/4] Renaming configuration files and macro prefix (${OLD_NAME_UPPER}_ -> ${NEW_NAME_UPPER}_)...")
+
+foreach(CFG_PAIR
+    "cfg/${OLD_NAME}_config.h|cfg/${NEW_NAME}_config.h"
+    "mylib/config/${OLD_NAME}_config.h.template|mylib/config/${NEW_NAME}_config.h.template")
+    string(REPLACE "|" ";" CFG_PAIR_LIST "${CFG_PAIR}")
+    list(GET CFG_PAIR_LIST 0 CFG_OLD_REL)
+    list(GET CFG_PAIR_LIST 1 CFG_NEW_REL)
+    if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/${CFG_OLD_REL}")
+        message("  ${CFG_OLD_REL} -> ${CFG_NEW_REL}")
+        file(RENAME "${CMAKE_CURRENT_LIST_DIR}/${CFG_OLD_REL}" "${CMAKE_CURRENT_LIST_DIR}/${CFG_NEW_REL}")
+    endif()
+endforeach()
+
+foreach(CFG_REF_REL
+    "cfg/${NEW_NAME}_config.h"
+    "mylib/config/${NEW_NAME}_config.h.template"
+    "mylib/include/${NEW_NAME}.h"
+    "mylib/src/${NEW_NAME}.c"
+    "test/unit/test_${NEW_NAME}.c")
+    set(CFG_REF_PATH "${CMAKE_CURRENT_LIST_DIR}/${CFG_REF_REL}")
+    if(EXISTS "${CFG_REF_PATH}")
+        file(READ "${CFG_REF_PATH}" CFG_REF_CONTENT)
+        string(REPLACE "${OLD_NAME}_config.h" "${NEW_NAME}_config.h" CFG_REF_CONTENT "${CFG_REF_CONTENT}")
+        string(REPLACE "${OLD_NAME} library" "${NEW_NAME} library" CFG_REF_CONTENT "${CFG_REF_CONTENT}")
+        string(REPLACE "${OLD_NAME_UPPER}_" "${NEW_NAME_UPPER}_" CFG_REF_CONTENT "${CFG_REF_CONTENT}")
+        file(WRITE "${CFG_REF_PATH}" "${CFG_REF_CONTENT}")
+        message("  - Updated ${CFG_REF_REL}")
+    endif()
+endforeach()
 
 # ==============================================================================
 # STEP 4: Update #include statements and file contents
@@ -300,8 +329,13 @@ endif()
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/README.md")
     file(READ "${CMAKE_CURRENT_LIST_DIR}/README.md" README_CONTENT)
     
+    # The mylib/ folder keeps its name: protect every "mylib/" path while replacing the library name
+    set(README_DIR_TOKEN "@@RENAME_KEEP_LIB_DIR@@")
+    string(REPLACE "mylib/" "${README_DIR_TOKEN}" README_CONTENT "${README_CONTENT}")
     string(REPLACE "${OLD_NAME}" "${NEW_NAME}" README_CONTENT "${README_CONTENT}")
     string(REPLACE "${OLD_MODULE}" "${NEW_NAME}" README_CONTENT "${README_CONTENT}")
+    string(REPLACE "${OLD_NAME_UPPER}_" "${NEW_NAME_UPPER}_" README_CONTENT "${README_CONTENT}")
+    string(REPLACE "${README_DIR_TOKEN}" "mylib/" README_CONTENT "${README_CONTENT}")
     
     file(WRITE "${CMAKE_CURRENT_LIST_DIR}/README.md" "${README_CONTENT}")
     message("  - Updated README.md")
@@ -367,6 +401,7 @@ message("  - TEST_MODULE_NAME in test/CMakeLists.txt")
 message("  - mylib/include/${OLD_NAME}.h -> mylib/include/${NEW_NAME}.h")
 message("  - Source files: ${OLD_MODULE}.* -> ${NEW_NAME}.*")
 message("  - #include statements updated")
+message("  - Config files renamed to ${NEW_NAME}_config.h(.template), macros ${OLD_NAME_UPPER}_* -> ${NEW_NAME_UPPER}_*")
 message("  - .vscode/launch.json test executable paths")
 message("  - README.md references updated")
 message("")
