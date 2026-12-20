@@ -18,7 +18,9 @@
 #   -DREMOTE=<r>   Remote name (default: origin)
 #   -DHELP=ON      Show this help message
 #
-# Run it from the template repository, on `main`, with a clean working tree.
+# Run it from a library derived from the template (lib-export is optional and
+# created on demand; it does not exist in the template itself), on `main`, with a
+# clean working tree.
 # ==============================================================================
 
 cmake_minimum_required(VERSION 3.16)
@@ -52,7 +54,7 @@ set(REPO_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 # Runs git; stops with an error unless ALLOW_FAIL is given. Output goes to <out_var> (trimmed).
 function(run_git OUT_VAR)
-    cmake_parse_arguments(ARG "ALLOW_FAIL;QUIET" "RESULT_VAR" "" ${ARGN})
+    cmake_parse_arguments(ARG "ALLOW_FAIL;QUIET" "RESULT_VAR;ERR_VAR" "" ${ARGN})
     execute_process(
         COMMAND git ${ARG_UNPARSED_ARGUMENTS}
         WORKING_DIRECTORY ${REPO_DIR}
@@ -60,6 +62,7 @@ function(run_git OUT_VAR)
         OUTPUT_VARIABLE OUTPUT
         ERROR_VARIABLE ERROR_OUTPUT
         OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_STRIP_TRAILING_WHITESPACE
     )
     if(NOT ARG_ALLOW_FAIL AND NOT RESULT EQUAL 0)
         string(REPLACE ";" " " CMD_TEXT "${ARG_UNPARSED_ARGUMENTS}")
@@ -67,6 +70,9 @@ function(run_git OUT_VAR)
     endif()
     if(ARG_RESULT_VAR)
         set(${ARG_RESULT_VAR} "${RESULT}" PARENT_SCOPE)
+    endif()
+    if(ARG_ERR_VAR)
+        set(${ARG_ERR_VAR} "${ERROR_OUTPUT}\n${OUTPUT}" PARENT_SCOPE)
     endif()
     set(${OUT_VAR} "${OUTPUT}" PARENT_SCOPE)
 endfunction()
@@ -81,6 +87,15 @@ message("")
 # Preliminary checks
 # ==============================================================================
 message("[CHECK] Repository state...")
+
+# The template itself has no lib-export (it is created in the libraries derived from it)
+run_git(ORIGIN_URL remote get-url ${REMOTE} ALLOW_FAIL)
+if(ORIGIN_URL MATCHES "unit.?test.?template" AND NOT DEFINED ALLOW_TEMPLATE)
+    message(FATAL_ERROR
+        "\n[ERROR] This looks like the template repository itself (${ORIGIN_URL}).\n"
+        "lib-export is created and kept only in libraries derived from the template.\n"
+        "(Use -DALLOW_TEMPLATE=ON only if you really want it here.)\n")
+endif()
 
 run_git(CURRENT_BRANCH rev-parse --abbrev-ref HEAD)
 if(NOT CURRENT_BRANCH STREQUAL "main")
@@ -97,17 +112,41 @@ run_git(_ fetch ${REMOTE} main)
 
 # First export: lib-export does not exist on the remote yet
 run_git(_ ls-remote --exit-code --heads ${REMOTE} lib-export ALLOW_FAIL RESULT_VAR LS_RESULT)
+run_git(_ rev-parse --verify --quiet refs/heads/lib-export ALLOW_FAIL RESULT_VAR LOCAL_LIB_RESULT)
 if(LS_RESULT EQUAL 0)
     set(BOOTSTRAP OFF)
     message("[FETCH] ${REMOTE} lib-export...")
     run_git(_ fetch ${REMOTE} lib-export)
+
+    # A branch that exists but shares no history with main (e.g. created by GitHub's
+    # "Include all branches" when generating a repository from a template) cannot be merged.
+    run_git(_ merge-base main ${REMOTE}/lib-export ALLOW_FAIL RESULT_VAR UNRELATED_RESULT)
+    if(NOT UNRELATED_RESULT EQUAL 0)
+        message(FATAL_ERROR
+            "\n[ERROR] ${REMOTE}/lib-export shares no history with main (unrelated histories).\n"
+            "It was probably created by GitHub's \"Include all branches\" or by hand, not by 'git subtree split'.\n"
+            "If nobody uses it yet, delete it and re-run this script (it will bootstrap a proper one):\n"
+            "  git push ${REMOTE} --delete lib-export\n"
+            "  git branch -D lib-export        (only if a local copy exists)\n"
+            "If consumers already use it, do NOT force-push: reconcile manually (GIT_WORKFLOW.md).\n")
+    endif()
 else()
     set(BOOTSTRAP ON)
-    run_git(_ rev-parse --verify --quiet refs/heads/lib-export ALLOW_FAIL RESULT_VAR LOCAL_LIB_RESULT)
     if(LOCAL_LIB_RESULT EQUAL 0)
         message(FATAL_ERROR "[ERROR] ${REMOTE}/lib-export does not exist but a local 'lib-export' branch does.\n  Push it (git push ${REMOTE} lib-export) or delete it (git branch -D lib-export), then re-run.")
     endif()
     message("[CHECK] ${REMOTE}/lib-export not found: BOOTSTRAP mode (first export, lib-export will be created)")
+endif()
+
+# A stale local lib-export (unrelated to main) would make the split fail at the very end
+if(LOCAL_LIB_RESULT EQUAL 0)
+    run_git(_ merge-base main lib-export ALLOW_FAIL RESULT_VAR LOCAL_UNRELATED_RESULT)
+    if(NOT LOCAL_UNRELATED_RESULT EQUAL 0)
+        message(FATAL_ERROR
+            "\n[ERROR] The local 'lib-export' branch shares no history with main (stale or orphan).\n"
+            "Delete it (local only, the remote is untouched) and re-run:\n"
+            "  git branch -D lib-export\n")
+    endif()
 endif()
 
 run_git(BEHIND rev-list --count main..${REMOTE}/main)
@@ -146,10 +185,11 @@ endif()
 # ==============================================================================
 if(NOT HOTFIXES EQUAL 0)
     message("[STEP A] Merging ${REMOTE}/lib-export into mylib/...")
-    run_git(_ subtree merge --prefix=mylib ${REMOTE}/lib-export -m "Merge lib-export hotfixes into mylib/" ALLOW_FAIL RESULT_VAR MERGE_RESULT)
+    run_git(_ subtree merge --prefix=mylib ${REMOTE}/lib-export -m "Merge lib-export hotfixes into mylib/" ALLOW_FAIL RESULT_VAR MERGE_RESULT ERR_VAR MERGE_ERR)
     if(NOT MERGE_RESULT EQUAL 0)
         message(FATAL_ERROR
-            "\n[ERROR] Merge stopped (conflicts?). Resolve them under mylib/, then:\n"
+            "\n[ERROR] git subtree merge failed:\n${MERGE_ERR}\n\n"
+            "If these are conflicts, resolve them under mylib/, then:\n"
             "  git add mylib/<file>\n  git commit\n"
             "and re-run this script. Nothing was pushed.\n")
     endif()

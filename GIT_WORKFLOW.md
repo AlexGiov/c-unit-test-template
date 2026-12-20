@@ -2,94 +2,81 @@
 
 This document contains information on how to use `git` to use `c-unit-test-template` to develop a library and share the developed library with the consumer application.
 
-# Cloning the repository
+# Creating a library from the template
 
-Clone the github repository using c-unit-test-template as template: from the c-unit-test-template repository home page on github select "Use this template -> Create new repository". Pay attention to select "use all branches".
+Create the repository from `c-unit-test-template`: on the template's github home page select "Use this template -> Create new repository".
 
- This is a preferred way rather than using `git clone <repo_url>` because using the template function on `github` does not copy the repository history.
+**Do NOT select "Include all branches".** The template only needs `main`. GitHub gives the branches copied from a template *unrelated histories* (they share no commit with `main`; see [Creating a repository from a template](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template)), so a copied `lib-export` could never be merged with `main`.
 
-Move to your new repository, compile the project, rename the library as needed, and then check the state of the branch `lib-export`. The branch can exist in two places, and the two checks are independent:
+Using the template function (rather than `git clone <repo_url>`) is preferred because it does not copy the template's history.
+
+Move to your new repository, compile the project and rename the library as needed (`rename-library.cmake`, **in your clone, never in the template**).
+
+# Sharing the library with consumer applications
+
+There are two ways to share the library; they can coexist and you normally move from the first to the second as the library matures.
+
+| Library state                                      | Consumer                  | Recommended way                                              |
+| -------------------------------------------------- | ------------------------- | ------------------------------------------------------------ |
+| Young: the consumer application often fixes/extends the library | any (also without CMake)  | [`lib-export` branch + `git subtree`](#the-lib-export-branch-optional) |
+| Mature: changes are made in the library repository only | uses CMake                | [FetchContent with a tag, or `git subtree` of a tag](#using-a-released-version-fetchcontent-or-subtree-of-a-tag-mature-libraries) |
+
+`lib-export` is **optional and does not exist in the template**: you create it in your library when you need it.
+
+# The `lib-export` branch (optional)
+
+`lib-export` contains only the history of the `mylib/` folder, with `mylib/` as its root. A consumer application connects it with `git subtree` (see the next chapters) and can both pull updates and push its own fixes back, which is very handy while the library is young. It also gives a consumer without CMake a clean tree (`include/`, `src/`, `config/`) without `test/`, CMocka or scripts.
+
+Limits to keep in mind: `git subtree split --rejoin` adds marker merge commits on `main`; `lib-export` history is never rewritten; consumers of `lib-export` do not see the release tags of `main`; and it must be aligned after every change to `mylib/`.
+
+## Creating it
+
+Check the state of the branch. It can exist in two places, and the two checks are independent:
 
 - **remote**: `origin/lib-export`, on `github`;
 - **local**: `lib-export`, in your clone.
 
 ```bash
-git fetch origin                                # update the remote-tracking references
+git fetch origin
 git branch -r --list origin/lib-export          # prints a line if the REMOTE branch exists
 git branch --list lib-export                    # prints a line if the LOCAL branch exists
 ```
 
-For example, right after cloning a repository created with "use all branches", the remote branch exists but the local one doesn't:
+In a library created correctly from the template neither exists. Create and publish it with the script (first run = *bootstrap* mode, no hotfixes to merge):
 
 ```bash
-PS C:\wag\ag-libraries\ag-console> git branch -a
-* main
-  remotes/origin/HEAD -> origin/main
-  remotes/origin/lib-export
-  remotes/origin/main
+cmake -DPUSH=ON -P sync-lib-export.cmake
 ```
 
-Find your case in the table below, then follow the matching section.
-
-| Remote `origin/lib-export` | Local `lib-export` | What to do                                              |
-| -------------------------- | ------------------ | ------------------------------------------------------- |
-| exists                     | doesn't exist      | [Case 1](#case-1-remote-exists-local-doesnt) |
-| exists                     | exists             | [Case 2](#case-2-remote-and-local-both-exist) |
-| doesn't exist              | doesn't exist      | [Case 3](#case-3-remote-doesnt-exist) |
-| doesn't exist              | exists             | [Case 3](#case-3-remote-doesnt-exist) (skip the `split`, the local branch is already there) |
-
-### Case 1: remote exists, local doesn't
-
-This is the normal result of using the template with "use all branches". Create the local branch `lib-export`, connected to (i.e. *tracking*) `origin/lib-export`:
+or manually:
 
 ```bash
-git switch --track origin/lib-export            # create the local branch AND switch to it
-git switch main                                 # go back to main (you normally work there)
+git subtree split --prefix=mylib --rejoin --branch lib-export   # LOCAL branch with only mylib/
+git push origin main                                           # the --rejoin marker commit lives on main
+git push -u origin lib-export                                  # publish; -u sets the tracking
 ```
 
-Alternatively, to create the local branch without switching to it:
+`git branch -D lib-export` deletes a stale local branch (never the remote one).
+
+## If `origin/lib-export` already exists but is not yours (unrelated histories)
+
+This happens if the repository was created with "Include all branches" from a template that had a `lib-export`, or if the branch was created by hand: the remote branch shares no commit with `main`, so `git subtree merge` fails with `fatal: refusing to merge unrelated histories` and a split could never fast-forward it. `sync-lib-export.cmake` detects this (`git merge-base main origin/lib-export` fails) and stops without touching anything.
+
+Check it yourself:
 
 ```bash
-git branch --track lib-export origin/lib-export
+git merge-base main origin/lib-export           # prints nothing and exits with 1 = unrelated
 ```
 
-**Note**: `git switch --track origin/lib-export` fails with `fatal: a branch named 'lib-export' already exists` if the *local* branch `lib-export` already exists. In that case you are in Case 2.
-
-### Case 2: remote and local both exist
-
-Nothing to create. Just check that the local branch tracks the remote one:
+If **nobody uses the branch yet**, there is nothing to preserve: delete it and bootstrap a proper one. No force-push is needed.
 
 ```bash
-git branch -vv                                  # lib-export must show [origin/lib-export]
+git push origin --delete lib-export             # remove the orphan remote branch
+git branch -D lib-export                        # only if a local copy exists
+cmake -DPUSH=ON -P sync-lib-export.cmake        # bootstrap: creates and publishes the real lib-export
 ```
 
-If `lib-export` doesn't show `[origin/lib-export]`, set the tracking explicitly:
-
-```bash
-git branch --set-upstream-to=origin/lib-export lib-export
-```
-
-If the local `lib-export` is stale or wrong and you want to discard it, delete it and go back to Case 1 (`-D` deletes the local branch only, never the remote one):
-
-```bash
-git branch -D lib-export
-```
-
-### Case 3: remote doesn't exist
-
-If you forgot to select "use all branches" when creating the repository through the `github` interface, the remote branch `lib-export` won't exist.
-
-Create a branch that points to the folder of the library and publish it:
-
-```bash
-git subtree split --prefix=mylib -b lib-export   # create a LOCAL branch named lib-export that contains only mylib
-git push -u origin lib-export                    # publish it on origin; -u also sets the tracking
-```
-
-**Notes**:
-
-- `git subtree split -b lib-export` fails with `fatal: branch 'lib-export' already exists` if the local branch exists already: in that case skip the `split` and run only the `git push -u origin lib-export`. If you prefer to regenerate it from scratch, delete the local branch first with `git branch -D lib-export`.
-- Without `-u` the push works, but the local branch doesn't track `origin/lib-export`; it can be fixed later with `git branch --set-upstream-to=origin/lib-export lib-export`.
+If **consumers already use it**, do not delete or force-push: reconcile manually and ask yourself whether those consumers should move to tags (see below).
 
 # Connecting the remote library (git subtree)
 
@@ -184,9 +171,51 @@ git branch -D tmp-ag-hsm-push
 | Download updates                 | `git fetch ag-hsm lib-export` + `git subtree pull --prefix=src/ag-hsm ag-hsm lib-export --squash` |
 | Push local changes                | `git subtree push --prefix=src/ag-hsm ag-hsm lib-export`     |
 
+# Using a released version: FetchContent or subtree of a tag (mature libraries)
+
+Once the library is mature, changes are made only in the library repository and each release is a tag (`vX.Y.Z`, created by `release.cmake`). A consumer that uses CMake does not need `lib-export`.
+
+## FetchContent with a tag
+
+`FetchContent` downloads the repository at configure time and builds only the `mylib/` folder (`SOURCE_SUBDIR`), which is self-contained. Nothing is copied into the consumer's repository. Requires CMake >= 3.18 in the consumer.
+
+```cmake
+include(FetchContent)
+
+# Folder with the application's own <library>_config.h: set it BEFORE FetchContent_MakeAvailable
+set(AG_HSM_CONFIG_DIR "${CMAKE_SOURCE_DIR}/cfg" CACHE PATH "" FORCE)
+
+FetchContent_Declare(ag_hsm
+    GIT_REPOSITORY https://github.com/AlexGiov/ag-hsm.git
+    GIT_TAG        v1.2.0          # fixed, reproducible version
+    SOURCE_SUBDIR  mylib           # configure only mylib/, not test/ or external/
+)
+FetchContent_MakeAvailable(ag_hsm)
+
+target_link_libraries(my_app PRIVATE ag_hsm)
+```
+
+To upgrade, change the tag. The first configure needs network access.
+
+## Subtree of a tag (offline / everything inside the consumer repository)
+
+```bash
+git remote add ag-hsm https://github.com/AlexGiov/ag-hsm.git
+git subtree add --prefix=src/ag-hsm ag-hsm v1.2.0 --squash     # one-time
+git subtree pull --prefix=src/ag-hsm ag-hsm v1.3.0 --squash    # upgrade to another tag
+```
+
+Then in the consumer's `CMakeLists.txt`: `add_subdirectory(src/ag-hsm/mylib)`. The whole repository is imported (including `test/` and `external/cmocka/`), unlike `lib-export` whose root is `mylib/` only.
+
+## Migrating a consumer from `lib-export` to tags
+
+1. Remove or ignore the old subtree folder content (`git rm -r src/ag-hsm`, commit).
+2. Add the new dependency with FetchContent or the subtree of a tag as above.
+3. Once no consumer uses `lib-export` any more, the branch can be deleted: `git push origin --delete lib-export` and `git branch -D lib-export`.
+
 # Working on the library: Syncing `main` and `lib-export` (bidirectional)
 
-The following chapter covers library synchronization between the `main` branch and the `lib-export` branch. The `main` branch typically contains a tested new version of the library, while the `lib-export` branch typically contains changes from the consumer application.
+Only needed if your library has a `lib-export` branch (see [The `lib-export` branch](#the-lib-export-branch-optional)). The following chapter covers library synchronization between the `main` branch and the `lib-export` branch. The `main` branch typically contains a tested new version of the library, while the `lib-export` branch typically contains changes from the consumer application.
 
 The following chapters represent a learning path for the following scenario: **hotfixes committed directly to `origin/lib-export`**, which then need to flow back into `main`, while `main`'s own changes to `mylib/` still need to flow out to `lib-export` — without ever rewriting `lib-export`'s published history (consumers rely on `git subtree add/pull` against it, so rewriting it would break their clones).
 
@@ -277,6 +306,15 @@ Both are plain, fast-forward pushes — never add `--force`.
 
 ## 4. Troubleshooting
 
+- **Step A fails with `refusing to merge unrelated histories`** (or the script
+  reports that `origin/lib-export` shares no history with `main`): the remote
+  branch was not produced by `git subtree split` (typically GitHub's "Include
+  all branches"). See [If `origin/lib-export` already exists but is not yours](#if-originlib-export-already-exists-but-is-not-yours-unrelated-histories):
+  if nobody uses it, delete it with `git push origin --delete lib-export` and
+  bootstrap again. The script never force-pushes.
+- **Step B fails with `branch 'lib-export' is not an ancestor of commit ...`**:
+  the local `lib-export` is a stale/orphan branch. Delete it (local only) with
+  `git branch -D lib-export` and re-run; the split reuses the already computed commit.
 - **`merge-base --is-ancestor` fails (Step C)**: git can't find a common
   history point between the local `lib-export` and `origin/lib-export`. This
   usually means the `--rejoin` trail is missing — e.g. this is the very first

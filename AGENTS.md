@@ -27,7 +27,10 @@ Delete the temp copy afterwards. The same applies to any script that rewrites fi
 - CMocka is vendored in `external/cmocka/` (see its `VERSION`); update it only with
   `cmake "-DVERSION=cmocka-<x.y.z>" -P update-cmocka.cmake`, never by hand. In PowerShell
   quote `-D` arguments containing dots.
-- `lib-export` branch = history of `mylib/` only. After any commit touching `mylib/` lands on
+- `lib-export` branch (optional, **not present in the template**; created in a derived library when needed) =
+  history of `mylib/` only. If the library has one, after any commit touching `mylib/` lands on
   `main`, align it with `cmake -DDRY_RUN=ON -P sync-lib-export.cmake` then
   `cmake -DPUSH=ON -P sync-lib-export.cmake` (see `GIT_WORKFLOW.md`). Never merge/pull `main`
   into `lib-export` and never force-push it. Do not run git push without the user's go-ahead.
+  Never run `sync-lib-export.cmake` in the template repository (it refuses to).
+- Create repositories from the template WITHOUT "Include all branches".

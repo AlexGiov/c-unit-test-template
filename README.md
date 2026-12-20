@@ -126,7 +126,7 @@ The template is organized into two main parts: the **`mylib/` library** (self-co
 ### Core Library: `mylib/` (Installable, exportable)
 
 Everything the library needs lives under a single root, `mylib/`, on purpose: this is the folder that gets exported to other repositories once the library
-is stable (see [Exporting `mylib/` with git subtree](#-lib-export-branch) below). It has its own `CMakeLists.txt` and configures/builds standalone.
+is stable (see [Sharing the library](#-sharing-the-library-tags-and-the-optional-lib-export-branch) below). It has its own `CMakeLists.txt` and configures/builds standalone.
 
 ```
 unit_test_template/
@@ -180,7 +180,7 @@ unit_test_template/
 ├── coverage.cmake          # Cross-platform coverage report generator
 ├── release.cmake           # Cross-platform version management
 ├── rename-library.cmake    # Library renaming utility (cross-platform)
-├── sync-lib-export.cmake   # Aligns the lib-export branch with main (see GIT_WORKFLOW.md)
+├── sync-lib-export.cmake   # Creates/aligns the optional lib-export branch (in derived libraries, see GIT_WORKFLOW.md)
 ├── update-cmocka.cmake     # Imports a tagged CMocka release into external/cmocka/
 └── CMakeLists.txt          # Thin orchestrator (add_subdirectory(mylib), tests)
 ```
@@ -193,22 +193,16 @@ unit_test_template/
 - Only `mylib/include/`, `mylib/src/`, and `mylib/config/` templates are installed
 - Application gets clean library without test dependencies
 
-## 🌿 Lib-export branch
+## 🌿 Sharing the library: tags and the optional `lib-export` branch
 
-This template has a branch used to share the library with consumer application. This branch was create with the following commands. Please see [GIT_WORKFLOW.md](GIT_WORKFLOW.md) doc to further information how to use the library in the application and how to syncronize work with the library repository.
+The template has only `main` (**do not select "Include all branches"** when creating a repository from it: GitHub gives copied branches unrelated histories). The library can be shared with consumer applications in two ways, see [GIT_WORKFLOW.md](GIT_WORKFLOW.md) for the commands:
 
-```bash
-# In this repository: create a branch containing only mylib/ (rewritten history)
-git subtree split --prefix=mylib -b lib-export
-git push origin lib-export
+- **Mature library, consumer with CMake (recommended)**: use a release tag (created by `release.cmake`) with `FetchContent` (`GIT_TAG vX.Y.Z`, `SOURCE_SUBDIR mylib`, CMake >= 3.18) or a `git subtree` of a tag + `add_subdirectory(<prefix>/mylib)`.
+- **Young library, or consumer without CMake**: an optional `lib-export` branch, created **in your library** (not in the template) with `cmake -DPUSH=ON -P sync-lib-export.cmake`. It contains only the history of `mylib/`, so the consumer can pull updates and push its own fixes back with `git subtree`.
 
-```
+Because `mylib/CMakeLists.txt` is self-sufficient, the consuming app can `add_subdirectory(...)` it or configure/build it standalone. Point `MYLIB_CONFIG_DIR` at the app's own `cfg/` **before** adding it, to supply the real `mylib_config.h` (see `mylib/CMakeLists.txt` comments).
 
-Because `mylib/CMakeLists.txt` is self-sufficient, the consuming app can either `add_subdirectory(external/mylib)` or configure/build it standalone. Point `MYLIB_CONFIG_DIR` at the app's own `cfg/` **before** `add_subdirectory(mylib)` to supply the real `mylib_config.h` (see `mylib/CMakeLists.txt` comments).
-
-This mirrors what `git submodule add <repo-url> external/mylib` would look like once the library moves to its own repository - subtree is the lower-friction stepping stone: consumers don't need to learn submodule workflows, and history is squashed into a single commit per pull.
-
-If `lib-export` ever receives hotfixes directly (bypassing `main`), see [GIT_WORKFLOW.md](GIT_WORKFLOW.md) for the bidirectional sync workflow.
+If your library has a `lib-export` that receives hotfixes directly (bypassing `main`), see the bidirectional sync workflow in [GIT_WORKFLOW.md](GIT_WORKFLOW.md).
 
 ## 🛠️ Renaming the Template Library
 

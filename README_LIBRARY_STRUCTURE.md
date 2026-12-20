@@ -39,8 +39,9 @@ mylib/
 
 `mylib/` is a fixed folder name, kept stable across renames of the library
 itself (`project()` name, `include/<name>.h`, `src/<name>.c`): it is the exact
-prefix used by `git subtree split --prefix=mylib` to export the library into
-its own branch/repository, so its structure and location must stay predictable.
+prefix used by `git subtree split --prefix=mylib` (for the optional `lib-export`
+branch) and by `FetchContent`'s `SOURCE_SUBDIR mylib`, so its structure and
+location must stay predictable.
 The dev-only `cfg/` (real, non-template configuration) and `test/` stay outside
 `mylib/`, at the repository root, per the "Configuration: Template in Library,
 Actual File in App" rule below.
@@ -403,7 +404,7 @@ established, widely-cited conventions for C/C++ project layout before being adop
   - *"Submodules"* - specifies that a shared root `include/`/`src/` for multiple libraries
     (`libs/` directory) excludes a root-level `src/`/`include/`, and that each submodule
     should instead have its own `include/`/`src/` - the pattern `mylib/` follows, since this
-    template exports exactly one library via `git subtree split --prefix=mylib`.
+    template exports exactly one library (`mylib/`, shared via `FetchContent`/`git subtree` or the optional `lib-export` branch).
 - **John Lakos, *Large-Scale C++ Software Design* (1996)** - the original source for the
   *physical design* / *physical component* concepts (header + source file pair) that PFL
   itself builds upon.
