@@ -291,9 +291,19 @@ endif()
 
 message("")
 
-# Check if version actually changed
+# Same version: allowed only if it was never tagged (e.g. first release of a new library)
+set(VERSION_UNCHANGED OFF)
 if(NEW_VERSION STREQUAL CURRENT_VERSION)
-    message(FATAL_ERROR "[ERROR] New version is the same as current version: ${NEW_VERSION}\n        No changes to make.")
+    execute_process(
+        COMMAND git tag -l v${NEW_VERSION}
+        WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+        OUTPUT_VARIABLE SAME_VERSION_TAG
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    if(SAME_VERSION_TAG)
+        message(FATAL_ERROR "[ERROR] New version is the same as current version: ${NEW_VERSION}\n        It is already tagged, no changes to make.")
+    endif()
+    set(VERSION_UNCHANGED ON)
 endif()
 
 # Check Git working directory is clean (skip in dry run)
@@ -305,11 +315,15 @@ endif()
 
 # Update CMakeLists.txt
 message("[STEP 2] Updating CMakeLists.txt...")
-update_cmake_version(${NEW_VERSION})
+if(NOT VERSION_UNCHANGED)
+    update_cmake_version(${NEW_VERSION})
+endif()
 message("")
 
 # Commit changes (skip in dry run)
-if(NOT DEFINED DRY_RUN)
+if(VERSION_UNCHANGED)
+    message("[INFO] Version is already ${NEW_VERSION}: nothing to update or commit, only the tag is created")
+elseif(NOT DEFINED DRY_RUN)
     execute_process(
         COMMAND git add CMakeLists.txt mylib/CMakeLists.txt
         WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}

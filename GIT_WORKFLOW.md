@@ -10,7 +10,7 @@ Create the repository from `c-unit-test-template`: on the template's github home
 
 Using the template function (rather than `git clone <repo_url>`) is preferred because it does not copy the template's history.
 
-Move to your new repository, compile the project and rename the library as needed (`rename-library.cmake`, **in your clone, never in the template**).
+Move to your new repository, compile the project and rename the library as needed (`rename-library.cmake`, **in your clone, never in the template**). The first rename also replaces the template's README with the library's own.
 
 # Sharing the library with consumer applications
 

@@ -170,6 +170,7 @@ unit_test_template/
 │       └── VERSION         # Imported tag + commit (written by update-cmocka.cmake)
 ├── cmake/                  # Build system configuration
 │   └── README.md
+├── library-template/       # README/AGENTS models for the new library (consumed by rename-library.cmake)
 ├── build/                  # Build artifacts (gitignored)
 ├── bin/                    # Test executables (gitignored)
 ├── lib/                    # Compiled libraries (gitignored)
@@ -216,7 +217,8 @@ git clone <repo-url> my-new-library
 cd my-new-library
 
 # 2. Run rename script (cross-platform)
-cmake -DNEW_NAME=sensor_driver -P rename-library.cmake
+#    DESCRIPTION is optional: it goes in the generated README files and in project()
+cmake -DNEW_NAME=sensor_driver "-DDESCRIPTION=Driver for the XYZ sensor" -P rename-library.cmake
 
 # 3. Build and test (cross-platform)
 cmake -DCLEAN=ON -DRUN_TESTS=ON -P build.cmake
@@ -232,7 +234,13 @@ cmake -DCLEAN=ON -DRUN_TESTS=ON -P build.cmake
 2. ✅ Renames `mylib/include/mylib.h` → `mylib/include/sensor_driver.h`
 3. ✅ Renames source files: `mylib.*` → `sensor_driver.*`
 4. ✅ Updates `#include` statements in C files
-5. ✅ Updates README.md references
+5. ✅ Replaces this documentation with the library's own, generated from `library-template/`:
+   - `README.md` - for those who **develop** the library (build, test, release)
+   - `mylib/README.md` - for those who **use** it (API, configuration, integration); being inside `mylib/`, it also reaches `lib-export` consumers
+   - `AGENTS.md` - instructions for AI agents, without the template-only rules
+6. ✅ Resets the version to `0.1.0` and removes what only makes sense in the template (`library-template/`, the `ag-create-new-lib` skill)
+
+Steps 5 and 6 happen only on the first rename: renaming again only updates the names, so what you wrote in the documentation is kept.
 
 **Cross-platform:** Works identically on Windows, Linux, and macOS!
 
@@ -283,9 +291,11 @@ mv test/unit/test_mylib.c test/unit/test_your_library_name.c
 #include "your_library_name.h"
 ```
 
-### 4. Update README.md
+### 4. Replace the documentation
 
-Replace all references to `mylib` with `your_library_name`.
+Copy `library-template/README.md.in`, `library-template/mylib/README.md.in` and
+`library-template/AGENTS.md.in` over `README.md`, `mylib/README.md` and `AGENTS.md`, replace the
+`@...@` placeholders, then delete `library-template/`.
 
 </details>
 
@@ -783,8 +793,8 @@ This template is provided as-is for use in your projects. Customize as needed.
 - [ ] Build and run tests: `cmake -DRUN_TESTS=ON -P build.cmake`
 - [ ] Check coverage: `cmake -DCOVERAGE=ON -DRUN_TESTS=ON -P build.cmake && cmake -DGENERATE_HTML=ON -P coverage.cmake`
 - [ ] Configure VS Code debugging
-- [ ] Update README with library-specific details
-- [ ] Tag first release: `cmake -DVERSION=0.1.0 -P release.cmake`
+- [ ] Complete the TODOs in `README.md` and `mylib/README.md`
+- [ ] Tag first release: `cmake "-DVERSION=0.1.0" -P release.cmake`
 
 ## 🎓 Resources
 

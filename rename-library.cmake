@@ -9,9 +9,10 @@
 # - Rename mylib/include/ directory
 # - Rename source files (optional, recommended for single-module libraries)
 # - Update #include statements
-# - Update README references
+# - Replace the template's own documentation with the library's one, generated from
+#   library-template/ (README.md, mylib/README.md, AGENTS.md)
 #
-# Usage: cmake -DNEW_NAME=my_new_library -P rename-library.cmake
+# Usage: cmake -DNEW_NAME=my_new_library "-DDESCRIPTION=What it does" -P rename-library.cmake
 # ==============================================================================
 
 cmake_minimum_required(VERSION 3.16)
@@ -26,17 +27,23 @@ cmake_minimum_required(VERSION 3.16)
 # PARAMETERS (set via -D flag BEFORE -P):
 #   -DNEW_NAME=<name>    New library name (letters, numbers, underscores only)
 #                        Must start with letter or underscore
+#   -DDESCRIPTION=<text> One-line description (optional), used in project() and
+#                        in the generated README files
 #   -DHELP=ON            Show this help message
 #
 # EXAMPLES:
 #   cmake -DNEW_NAME=sensor_driver -P rename-library.cmake
-#   cmake -DNEW_NAME=uart_hal -P rename-library.cmake
+#   cmake -DNEW_NAME=uart_hal "-DDESCRIPTION=UART abstraction layer" -P rename-library.cmake
 #
 # WHAT IT DOES (Simplified with CMake variables):
 #   1. Updates project() name in CMakeLists.txt and mylib/CMakeLists.txt
 #   2. Renames mylib/include/mylib.h -> mylib/include/<NEW_NAME>.h
 #   3. Renames source files (recommended for single-module)
-#   4. Updates #include statements and README.md references
+#   4. Updates #include statements
+#   5. First rename only: generates README.md, mylib/README.md and AGENTS.md from
+#      library-template/, resets the version to 0.1.0 and removes the files that
+#      only make sense in the template (library-template/, ag-create-new-lib skill).
+#      Later renames only update the names in those documents.
 #
 #   All CMake targets auto-update via ${PROJECT_NAME}!
 #
@@ -53,17 +60,22 @@ if(DEFINED HELP)
     message("PARAMETERS:")
     message("  -DNEW_NAME=<name>    New library name (letters, numbers, underscores only)")
     message("                       Must start with letter or underscore")
+    message("  -DDESCRIPTION=<text> One-line description (optional), used in project() and")
+    message("                       in the generated README files")
     message("  -DHELP=ON            Show this help message")
     message("")
     message("EXAMPLES:")
     message("  cmake -DNEW_NAME=sensor_driver -P rename-library.cmake")
-    message("  cmake -DNEW_NAME=uart_hal -P rename-library.cmake")
+    message("  cmake -DNEW_NAME=uart_hal \"-DDESCRIPTION=UART abstraction layer\" -P rename-library.cmake")
     message("")
     message("WHAT IT DOES (Simplified with CMake variables):")
     message("  1. Updates project() name in CMakeLists.txt and mylib/CMakeLists.txt")
     message("  2. Renames mylib/include/mylib.h -> mylib/include/<NEW_NAME>.h")
     message("  3. Renames source files (recommended for single-module)")
-    message("  4. Updates #include statements and README.md references")
+    message("  4. Updates #include statements")
+    message("  5. First rename only: generates README.md, mylib/README.md and AGENTS.md from")
+    message("     library-template/, resets the version to 0.1.0 and removes the files that")
+    message("     only make sense in the template")
     message("")
     message("  All CMake targets auto-update via \${PROJECT_NAME}!")
     message("")
@@ -150,6 +162,29 @@ function(get_current_module_name OUTPUT_VAR)
     endif()
 endfunction()
 
+# Updates DESCRIPTION (if given) and, on the first rename, VERSION in the project()
+# declaration held by the variable CONTENT_VAR
+function(update_project_metadata CONTENT_VAR)
+    set(CONTENT "${${CONTENT_VAR}}")
+
+    if(FIRST_RENAME)
+        string(REGEX REPLACE
+            "(project\\(${NEW_NAME}[ \t\n]+VERSION[ \t\n]+)[0-9]+\\.[0-9]+\\.[0-9]+"
+            "\\1${INITIAL_VERSION}"
+            CONTENT "${CONTENT}")
+    endif()
+
+    if(NOT LIB_DESCRIPTION STREQUAL "" AND CONTENT MATCHES "DESCRIPTION \"([^\"\\]|\\\\.)*\"")
+        set(OLD_DESCRIPTION "${CMAKE_MATCH_0}")
+        string(REPLACE "\\" "\\\\" ESCAPED "${LIB_DESCRIPTION}")
+        string(REPLACE "\"" "\\\"" ESCAPED "${ESCAPED}")
+        string(REPLACE "$" "\\$" ESCAPED "${ESCAPED}")
+        string(REPLACE "${OLD_DESCRIPTION}" "DESCRIPTION \"${ESCAPED}\"" CONTENT "${CONTENT}")
+    endif()
+
+    set(${CONTENT_VAR} "${CONTENT}" PARENT_SCOPE)
+endfunction()
+
 # ==============================================================================
 # Auto-detect current names
 # ==============================================================================
@@ -159,6 +194,23 @@ get_current_module_name(OLD_MODULE)
 
 string(TOUPPER ${OLD_NAME} OLD_NAME_UPPER)
 string(TOUPPER ${NEW_NAME} NEW_NAME_UPPER)
+
+# library-template/ exists only until the first rename, which consumes it
+set(LIB_TEMPLATE_DIR "${CMAKE_CURRENT_LIST_DIR}/library-template")
+set(INITIAL_VERSION "0.1.0")
+if(EXISTS "${LIB_TEMPLATE_DIR}")
+    set(FIRST_RENAME ON)
+else()
+    set(FIRST_RENAME OFF)
+endif()
+
+set(LIB_DESCRIPTION "")
+if(DEFINED DESCRIPTION)
+    string(STRIP "${DESCRIPTION}" LIB_DESCRIPTION)
+endif()
+if(FIRST_RENAME AND LIB_DESCRIPTION STREQUAL "")
+    set(LIB_DESCRIPTION "TODO: describe the library in one line.")
+endif()
 
 message("")
 message("========================================")
@@ -172,9 +224,14 @@ message("")
 # ==============================================================================
 # STEP 1: Update project() declaration in CMakeLists.txt
 # ==============================================================================
-message("[1/4] Updating CMakeLists.txt project() declaration...")
+message("[1/5] Updating CMakeLists.txt project() declaration...")
 
 file(READ "${CMAKE_CURRENT_LIST_DIR}/CMakeLists.txt" ROOT_CMAKE)
+
+set(TEMPLATE_VERSION "unknown")
+if(ROOT_CMAKE MATCHES "project\\([ \t\n]*${OLD_NAME}[ \t\n]+VERSION[ \t\n]+([0-9.]+)")
+    set(TEMPLATE_VERSION "${CMAKE_MATCH_1}")
+endif()
 
 # Update project() declaration - handle newlines and whitespace
 # Match: project(OLD_NAME followed by newline, space, tab, or closing paren
@@ -187,6 +244,7 @@ string(REGEX REPLACE
 
 # Update source file references
 string(REPLACE "src/${OLD_MODULE}.c" "src/${NEW_NAME}.c" ROOT_CMAKE "${ROOT_CMAKE}")
+update_project_metadata(ROOT_CMAKE)
 
 file(WRITE "${CMAKE_CURRENT_LIST_DIR}/CMakeLists.txt" "${ROOT_CMAKE}")
 message("  - Changed project(${OLD_NAME}) -> project(${NEW_NAME}) in CMakeLists.txt")
@@ -204,6 +262,7 @@ string(REGEX REPLACE
 # Update source/header references (include/oldfile.h -> include/newfile.h, flat - no namespace subfolder)
 string(REPLACE "src/${OLD_MODULE}.c" "src/${NEW_NAME}.c" MYLIB_CMAKE "${MYLIB_CMAKE}")
 string(REPLACE "include/${OLD_MODULE}.h" "include/${NEW_NAME}.h" MYLIB_CMAKE "${MYLIB_CMAKE}")
+update_project_metadata(MYLIB_CMAKE)
 
 file(WRITE "${CMAKE_CURRENT_LIST_DIR}/mylib/CMakeLists.txt" "${MYLIB_CMAKE}")
 message("  - Changed project(${OLD_NAME}) -> project(${NEW_NAME}) in mylib/CMakeLists.txt")
@@ -212,7 +271,7 @@ message("    All CMake targets auto-update via \${PROJECT_NAME}!")
 # ==============================================================================
 # STEP 2: Rename source and header files (recommended for single-module libraries)
 # ==============================================================================
-message("[2/4] Renaming source and header files...")
+message("[2/5] Renaming source and header files...")
 
 # Rename header file (flat, directly under mylib/include/ - no namespace subfolder)
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/mylib/include/${OLD_MODULE}.h")
@@ -249,7 +308,7 @@ endif()
 # file names, include directives and macro prefixes are all renamed consistently
 # in: cfg/<name>_config.h, mylib/config/<name>_config.h.template, the library
 # header/source and the test file.
-message("[3/4] Renaming configuration files and macro prefix (${OLD_NAME_UPPER}_ -> ${NEW_NAME_UPPER}_)...")
+message("[3/5] Renaming configuration files and macro prefix (${OLD_NAME_UPPER}_ -> ${NEW_NAME_UPPER}_)...")
 
 foreach(CFG_PAIR
     "cfg/${OLD_NAME}_config.h|cfg/${NEW_NAME}_config.h"
@@ -283,7 +342,7 @@ endforeach()
 # ==============================================================================
 # STEP 4: Update #include statements and file contents
 # ==============================================================================
-message("[4/4] Updating file contents...")
+message("[4/5] Updating file contents...")
 
 # Update header file
 set(HEADER_PATH "${CMAKE_CURRENT_LIST_DIR}/mylib/include/${NEW_NAME}.h")
@@ -325,22 +384,6 @@ if(EXISTS "${TEST_PATH}")
     message("  - Updated ${TEST_PATH}")
 endif()
 
-# Update README.md
-if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/README.md")
-    file(READ "${CMAKE_CURRENT_LIST_DIR}/README.md" README_CONTENT)
-    
-    # The mylib/ folder keeps its name: protect every "mylib/" path while replacing the library name
-    set(README_DIR_TOKEN "@@RENAME_KEEP_LIB_DIR@@")
-    string(REPLACE "mylib/" "${README_DIR_TOKEN}" README_CONTENT "${README_CONTENT}")
-    string(REPLACE "${OLD_NAME}" "${NEW_NAME}" README_CONTENT "${README_CONTENT}")
-    string(REPLACE "${OLD_MODULE}" "${NEW_NAME}" README_CONTENT "${README_CONTENT}")
-    string(REPLACE "${OLD_NAME_UPPER}_" "${NEW_NAME_UPPER}_" README_CONTENT "${README_CONTENT}")
-    string(REPLACE "${README_DIR_TOKEN}" "mylib/" README_CONTENT "${README_CONTENT}")
-    
-    file(WRITE "${CMAKE_CURRENT_LIST_DIR}/README.md" "${README_CONTENT}")
-    message("  - Updated README.md")
-endif()
-
 # Update test/CMakeLists.txt - set TEST_MODULE_NAME variable
 if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/test/CMakeLists.txt")
     file(READ "${CMAKE_CURRENT_LIST_DIR}/test/CMakeLists.txt" TEST_CMAKE)
@@ -361,6 +404,56 @@ if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/.vscode/launch.json")
     
     file(WRITE "${CMAKE_CURRENT_LIST_DIR}/.vscode/launch.json" "${LAUNCH_JSON}")
     message("  - Updated .vscode/launch.json")
+endif()
+
+# ==============================================================================
+# STEP 5: Documentation
+# ==============================================================================
+set(LIB_DOCS README.md mylib/README.md AGENTS.md)
+
+if(FIRST_RENAME)
+    message("[5/5] Generating the library documentation from library-template/...")
+
+    set(LIB_NAME "${NEW_NAME}")
+    set(LIB_NAME_UPPER "${NEW_NAME_UPPER}")
+
+    # URL for the integration examples, without credentials that may be embedded in it
+    set(LIB_REPO_URL "<repo-url>")
+    if(GIT_REMOTE AND NOT GIT_REMOTE MATCHES "unit.?test.?template")
+        string(REGEX REPLACE "^(https?://)[^/@]*@" "\\1" LIB_REPO_URL "${GIT_REMOTE}")
+    endif()
+
+    foreach(DOC ${LIB_DOCS})
+        file(READ "${LIB_TEMPLATE_DIR}/${DOC}.in" DOC_CONTENT)
+        string(CONFIGURE "${DOC_CONTENT}" DOC_CONTENT @ONLY)
+        file(WRITE "${CMAKE_CURRENT_LIST_DIR}/${DOC}" "${DOC_CONTENT}")
+        message("  - Generated ${DOC}")
+    endforeach()
+
+    foreach(TEMPLATE_ONLY library-template .claude/skills/ag-create-new-lib)
+        if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/${TEMPLATE_ONLY}")
+            file(REMOVE_RECURSE "${CMAKE_CURRENT_LIST_DIR}/${TEMPLATE_ONLY}")
+            message("  - Removed ${TEMPLATE_ONLY}/ (template only)")
+        endif()
+    endforeach()
+else()
+    message("[5/5] Updating names in the library documentation...")
+
+    foreach(DOC ${LIB_DOCS})
+        if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/${DOC}")
+            file(READ "${CMAKE_CURRENT_LIST_DIR}/${DOC}" DOC_CONTENT)
+
+            # The mylib/ folder keeps its name: protect every "mylib/" path while replacing the library name
+            set(DIR_TOKEN "@@RENAME_KEEP_LIB_DIR@@")
+            string(REPLACE "mylib/" "${DIR_TOKEN}" DOC_CONTENT "${DOC_CONTENT}")
+            string(REPLACE "${OLD_NAME}" "${NEW_NAME}" DOC_CONTENT "${DOC_CONTENT}")
+            string(REPLACE "${OLD_NAME_UPPER}_" "${NEW_NAME_UPPER}_" DOC_CONTENT "${DOC_CONTENT}")
+            string(REPLACE "${DIR_TOKEN}" "mylib/" DOC_CONTENT "${DOC_CONTENT}")
+
+            file(WRITE "${CMAKE_CURRENT_LIST_DIR}/${DOC}" "${DOC_CONTENT}")
+            message("  - Updated ${DOC}")
+        endif()
+    endforeach()
 endif()
 
 # ==============================================================================
@@ -403,7 +496,12 @@ message("  - Source files: ${OLD_MODULE}.* -> ${NEW_NAME}.*")
 message("  - #include statements updated")
 message("  - Config files renamed to ${NEW_NAME}_config.h(.template), macros ${OLD_NAME_UPPER}_* -> ${NEW_NAME_UPPER}_*")
 message("  - .vscode/launch.json test executable paths")
-message("  - README.md references updated")
+if(FIRST_RENAME)
+    message("  - README.md, mylib/README.md and AGENTS.md generated for the library")
+    message("  - Version reset to ${INITIAL_VERSION}")
+else()
+    message("  - Names updated in README.md, mylib/README.md and AGENTS.md")
+endif()
 message("")
 message("What updated automatically (via \${PROJECT_NAME}):")
 message("  - All CMake library targets")
@@ -413,7 +511,7 @@ message("")
 message("NEXT STEPS:")
 message("  1. Test the build:    cmake -DRUN_TESTS=ON -P build.cmake")
 message("  2. Review changes:    git status")
-message("  3. Update README.md with library-specific details")
+message("  3. Complete the TODOs in README.md and mylib/README.md")
 message("  4. Implement your functions in mylib/src/${NEW_NAME}.c")
 message("")
 message("NOTE: Build directories cleaned - fresh build will be performed")

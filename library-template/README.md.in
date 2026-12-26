@@ -1,0 +1,61 @@
+# @LIB_NAME@
+
+@LIB_DESCRIPTION@
+
+**Using the library?** API, configuration and integration are documented in
+[mylib/README.md](mylib/README.md). This file is for those who develop it.
+
+## Requirements
+
+- CMake 3.24+ and [Ninja](https://ninja-build.org/)
+- GCC: MSYS2 UCRT64 on Windows (`C:\msys64\ucrt64\bin` on `PATH`), system GCC on Linux
+- Git; GitHub CLI `gh` only to create GitHub releases
+
+CMocka is vendored in `external/cmocka/`, there is nothing to install.
+
+## Build and test
+
+```bash
+cmake -DRUN_TESTS=ON -P build.cmake                 # build and run the tests
+cmake -DCLEAN=ON -DRUN_TESTS=ON -P build.cmake      # same, from scratch
+```
+
+Coverage report (HTML in `coverage/index.html`):
+
+```bash
+cmake -DCLEAN=ON -DCOVERAGE=ON -DRUN_TESTS=ON -P build.cmake
+cmake -DGENERATE_HTML=ON -P coverage.cmake
+```
+
+In VS Code: `Ctrl+Shift+B` builds, `F5` debugs the tests.
+
+## Repository layout
+
+| Path               | Content                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| `mylib/`           | The library: the only part delivered to applications (fixed name)  |
+| `cfg/`             | Configuration used to build and test the library here              |
+| `test/unit/`       | Unit tests                                                         |
+| `external/cmocka/` | CMocka, updated only with `update-cmocka.cmake`                    |
+| `*.cmake`          | Build, coverage, release and synchronization scripts               |
+
+New source files go in `mylib/src/` and must be listed in `mylib/CMakeLists.txt`.
+The rationale of the layout is in [README_LIBRARY_STRUCTURE.md](README_LIBRARY_STRUCTURE.md).
+
+## Release
+
+`release.cmake` updates the version, commits, creates the `vX.Y.Z` tag and pushes the tag:
+
+```bash
+cmake "-DVERSION=0.1.0" -P release.cmake                    # first release
+cmake -DBUMP_VERSION=minor -DDRY_RUN=ON -P release.cmake    # preview the next one
+cmake -DBUMP_VERSION=minor -P release.cmake                 # patch | minor | major
+```
+
+How to share the library with applications (tags or the optional `lib-export` branch) is
+described in [GIT_WORKFLOW.md](GIT_WORKFLOW.md).
+
+---
+
+Created from [c-unit-test-template](https://github.com/AlexGiov/c-unit-test-template)
+v@TEMPLATE_VERSION@.

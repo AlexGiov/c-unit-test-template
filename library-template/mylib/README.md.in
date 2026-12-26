@@ -1,0 +1,69 @@
+# @LIB_NAME@
+
+@LIB_DESCRIPTION@
+
+## Usage
+
+> **TODO**: replace the example functions inherited from the template with the real API.
+
+```c
+#include "@LIB_NAME@.h"
+
+int sum = add(2, 3);          /* 5 */
+int quotient = divide(10, 2); /* 5 */
+```
+
+The full API is documented in [include/@LIB_NAME@.h](include/@LIB_NAME@.h).
+
+## Configuration
+
+The library includes `@LIB_NAME@_config.h`, which **the application must provide**. Copy
+[config/@LIB_NAME@_config.h.template](config/@LIB_NAME@_config.h.template) to the application's
+configuration folder (e.g. `cfg/@LIB_NAME@_config.h`) and edit it there.
+
+| Macro | Default | Meaning |
+| ----- | ------- | ------- |
+| `@LIB_NAME_UPPER@_DIV_BY_ZERO_RETURN` | `0` | Value returned by `divide()` when the divisor is 0 |
+
+## Integration
+
+With CMake, set `@LIB_NAME_UPPER@_CONFIG_DIR` to the folder containing `@LIB_NAME@_config.h`
+**before** adding the library, as in the examples below.
+
+### CMake, from a release tag
+
+Requires CMake 3.18+. Replace `vX.Y.Z` with the release to use.
+
+```cmake
+include(FetchContent)
+
+set(@LIB_NAME_UPPER@_CONFIG_DIR "${CMAKE_SOURCE_DIR}/cfg" CACHE PATH "" FORCE)
+
+FetchContent_Declare(@LIB_NAME@
+    GIT_REPOSITORY @LIB_REPO_URL@
+    GIT_TAG        vX.Y.Z
+    SOURCE_SUBDIR  mylib
+)
+FetchContent_MakeAvailable(@LIB_NAME@)
+
+target_link_libraries(my_app PRIVATE @LIB_NAME@)
+```
+
+### CMake, from a copy in the application repository
+
+`<path>` is the folder containing this README.
+
+```cmake
+set(@LIB_NAME_UPPER@_CONFIG_DIR "${CMAKE_SOURCE_DIR}/cfg" CACHE PATH "" FORCE)
+add_subdirectory(<path>)
+
+target_link_libraries(my_app PRIVATE @LIB_NAME@)
+```
+
+### Without CMake
+
+Compile the files in `src/` and add `include/` and the folder containing `@LIB_NAME@_config.h` to
+the include path.
+
+The `git subtree` commands to import and update the library are in `GIT_WORKFLOW.md`, in the
+library repository.

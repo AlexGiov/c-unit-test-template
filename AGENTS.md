@@ -23,6 +23,10 @@ Delete the temp copy afterwards. The same applies to any script that rewrites fi
 - `project()` in `CMakeLists.txt` and `mylib/CMakeLists.txt` must stay in sync (name + version).
 - `cfg/mylib_config.h` and `mylib/config/mylib_config.h.template` are renamed by
   `rename-library.cmake` together with the `MYLIB_` macro prefix; keep them consistent.
+- `library-template/*.in` are the models of `README.md`, `mylib/README.md` and `AGENTS.md` of a
+  derived library: the first run of `rename-library.cmake` generates them (`@LIB_NAME@`, ...) and
+  deletes the folder. `README.md` and this file describe the template only. When a convention or a
+  script changes, update the models too.
 - Build/test: `cmake -DRUN_TESTS=ON -P build.cmake` (Ninja, preset `ucrt64` on Windows).
 - CMocka is vendored in `external/cmocka/` (see its `VERSION`); update it only with
   `cmake "-DVERSION=cmocka-<x.y.z>" -P update-cmocka.cmake`, never by hand. In PowerShell
