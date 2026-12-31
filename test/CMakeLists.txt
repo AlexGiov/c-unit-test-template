@@ -61,13 +61,16 @@ target_compile_options(cmocka PRIVATE
 # NOTE: Test executable naming convention: test_<module_name>
 # After renaming library, update this section or use rename-library.ps1 script
 
-# Auto-detect test files and create executables
-# For now, using explicit declaration
 set(TEST_MODULE_NAME "mylib")
 
-add_executable(test_${TEST_MODULE_NAME}
+# Add new test files here: they form one executable, so only one of them contains main()
+set(TEST_SOURCES
     unit/test_${TEST_MODULE_NAME}.c
 )
+
+add_executable(test_${TEST_MODULE_NAME} ${TEST_SOURCES})
+
+target_compile_options(test_${TEST_MODULE_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 
 target_link_libraries(test_${TEST_MODULE_NAME}
     PRIVATE

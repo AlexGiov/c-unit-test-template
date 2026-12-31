@@ -27,6 +27,9 @@ Delete the temp copy afterwards. The same applies to any script that rewrites fi
   derived library: the first run of `rename-library.cmake` generates them (`@LIB_NAME@`, ...) and
   deletes the folder. `README.md` and this file describe the template only. When a convention or a
   script changes, update the models too.
+- Skills in `.claude/skills/` are inherited by derived libraries, so they must not name a specific
+  library. A skill for the template only must be listed in `TEMPLATE_ONLY` in `rename-library.cmake`,
+  like `ag-create-new-lib`. `ag-align-template` runs from a derived library, never from here.
 - Build/test: `cmake -DRUN_TESTS=ON -P build.cmake` (Ninja, preset `ucrt64` on Windows).
 - CMocka is vendored in `external/cmocka/` (see its `VERSION`); update it only with
   `cmake "-DVERSION=cmocka-<x.y.z>" -P update-cmocka.cmake`, never by hand. In PowerShell

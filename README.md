@@ -175,6 +175,7 @@ unit_test_template/
 ├── bin/                    # Test executables (gitignored)
 ├── lib/                    # Compiled libraries (gitignored)
 ├── coverage/               # Coverage reports (gitignored)
+├── .claude/skills/         # Skills for AI agents (see below)
 ├── .vscode/                # VS Code integration
 ├── CMakePresets.json       # Toolchain presets (ucrt64 / linux-gcc)
 ├── build.cmake             # Cross-platform build automation
@@ -185,6 +186,14 @@ unit_test_template/
 ├── update-cmocka.cmake     # Imports a tagged CMocka release into external/cmocka/
 └── CMakeLists.txt          # Thin orchestrator (add_subdirectory(mylib), tests)
 ```
+
+**Skills for AI agents** (`.claude/skills/`):
+
+| Skill | Purpose | In derived libraries |
+| --- | --- | --- |
+| `ag-create-new-lib` | Create a new library from this template | No, removed by `rename-library.cmake` |
+| `ag-align-template` | Align a library with this template, in both directions | Yes |
+| `ag-align-external` | Update the dependencies in `external/` | Yes |
 
 **Development vs Production:**
 
@@ -378,7 +387,7 @@ mylib/src/your_module.c
 # Create test file
 test/unit/test_your_module.c
 
-# Update test/CMakeLists.txt to add new test executable
+# Add the new file to TEST_SOURCES in test/CMakeLists.txt
 ```
 
 ### 4. Build and Test

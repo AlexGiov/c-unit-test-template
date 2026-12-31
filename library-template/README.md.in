@@ -39,7 +39,8 @@ In VS Code: `Ctrl+Shift+B` builds, `F5` debugs the tests.
 | `external/cmocka/` | CMocka, updated only with `update-cmocka.cmake`                    |
 | `*.cmake`          | Build, coverage, release and synchronization scripts               |
 
-New source files go in `mylib/src/` and must be listed in `mylib/CMakeLists.txt`.
+New source files go in `mylib/src/` and must be listed in `mylib/CMakeLists.txt`; new test files
+must be listed in `test/CMakeLists.txt`.
 The rationale of the layout is in [README_LIBRARY_STRUCTURE.md](README_LIBRARY_STRUCTURE.md).
 
 ## Release
